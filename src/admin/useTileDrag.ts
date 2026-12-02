@@ -1,13 +1,16 @@
-import { useCallback, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useCallback, useRef, useState, type KeyboardEvent as RKeyboardEvent, type PointerEvent as RPointerEvent } from 'react';
 import type { GridPos, Tile } from '../content/types.ts';
 import { useContent } from '../content/ContentContext.tsx';
 import { useEditor } from './EditorContext.tsx';
-import { clampPos, collides, pxToCells } from './grid.ts';
+import { clampPos, collides, describePos, nudge, pxToCells } from './grid.ts';
 
 /**
  * Move (drag the title bar) and resize (drag the corner) a tile on the grid.
  * The tile follows the pointer in whole grid steps; overlapping positions are
  * shown as invalid and snap back on release.
+ *
+ * Keyboard: focus the tile's layout button, arrows move, Shift+arrows resize,
+ * Enter (or leaving the button) saves, Escape cancels.
  */
 export function useTileDrag(tile: Tile) {
   const { content } = useContent();
@@ -69,6 +72,55 @@ export function useTileDrag(tile: Tile) {
     if (saved) void commitTile(saved, { ...saved, layout: p });
   }, [commitTile, savedTile, tile.id]);
 
+  const [announce, setAnnounce] = useState('');
+  const keyPos = useRef<GridPos | null>(null);
+
+  const save = useCallback(
+    (p: GridPos) => {
+      const s = tile.layout;
+      if (p.x === s.x && p.y === s.y && p.w === s.w && p.h === s.h) return;
+      const saved = savedTile(tile.id);
+      if (saved) void commitTile(saved, { ...saved, layout: p });
+    },
+    [commitTile, savedTile, tile.id, tile.layout],
+  );
+
+  const stopKeys = useCallback(
+    (commit: boolean) => {
+      const p = keyPos.current;
+      keyPos.current = null;
+      setPreview(null);
+      setInvalid(false);
+      if (!p) return;
+      if (commit && !collides(content.tiles, tile.id, p)) {
+        save(p);
+        setAnnounce(`saved: ${describePos(p)}`);
+      } else {
+        setAnnounce(commit ? 'overlaps another tile, not saved' : 'cancelled');
+      }
+    },
+    [content.tiles, save, tile.id],
+  );
+
+  const keyHandlers = {
+    onKeyDown: (e: RKeyboardEvent<HTMLElement>) => {
+      if (e.key === 'Enter' || e.key === 'Escape') {
+        if (!keyPos.current) return;
+        e.preventDefault();
+        return stopKeys(e.key === 'Enter');
+      }
+      const next = nudge(keyPos.current ?? tile.layout, e.key, e.shiftKey);
+      if (!next) return;
+      e.preventDefault();
+      const bad = collides(content.tiles, tile.id, next);
+      keyPos.current = next;
+      setPreview(next);
+      setInvalid(bad);
+      setAnnounce(`${describePos(next)}${bad ? ', overlaps another tile' : ''}`);
+    },
+    onBlur: () => stopKeys(true),
+  };
+
   const handlers = (mode: 'move' | 'resize') => ({
     onPointerDown: begin(mode),
     onPointerMove: move,
@@ -76,5 +128,5 @@ export function useTileDrag(tile: Tile) {
     onPointerCancel: end,
   });
 
-  return { preview, invalid, moveHandlers: handlers('move'), resizeHandlers: handlers('resize'), dragging: preview !== null };
+  return { preview, invalid, moveHandlers: handlers('move'), resizeHandlers: handlers('resize'), keyHandlers, announce, dragging: preview !== null };
 }

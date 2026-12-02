@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import type { SiteContent, Tile, Visibility } from './types.ts';
+import type { SiteContent, Visibility } from './types.ts';
 import { seed } from './seed.ts';
 import { assemble, type ItemRow, type SettingsRow, type TileRow } from './mapping.ts';
 import { supabase } from './supabase.ts';
@@ -111,19 +111,4 @@ export function useContent(): ContentState {
 export function useVisible() {
   const { isAdmin } = useContent();
   return <T extends { visibility: Visibility }>(items: T[]) => (isAdmin ? items : items.filter((i) => i.visibility === 'public'));
-}
-
-/** Flowers follow the site theme: grayscale on mono, full colour otherwise. */
-export function useFlowerTone(): 'mono' | 'color' {
-  return useContent().content.settings.theme === 'mono' ? 'mono' : 'color';
-}
-
-/** Tiles in mobile stacking order. */
-export function mobileOrder(tiles: Tile[]): Map<string, number> {
-  const sorted = [...tiles].sort((a, b) => {
-    const ka = a.mobileOrder ?? 1000 + a.layout.y * 100 + a.layout.x;
-    const kb = b.mobileOrder ?? 1000 + b.layout.y * 100 + b.layout.x;
-    return ka - kb;
-  });
-  return new Map(sorted.map((t, i) => [t.id, i]));
 }

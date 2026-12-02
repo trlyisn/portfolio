@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { FileItem, LinkItem, Note, Project, Social, Tile } from '../content/types.ts';
-import { formatBytes } from '../ui/util.ts';
+import { formatBytes, safeIcon } from '../ui/util.ts';
+import { fetchIcon } from './icon.ts';
 import { useEditor } from './EditorContext.tsx';
 import { deleteObject, syncBucket, uploadFile } from './files.ts';
 import { AreaField, ConfirmButton, LinkRefsField, MarkdownField, SelectField, TagsField, TextField, VisibilityField } from './fields.tsx';
@@ -169,7 +170,41 @@ function LinkFields({ l, update }: { l: LinkItem; update: Update }) {
       <TextField label="label" value={l.label} onChange={(label) => update({ label })} autoFocus />
       <TextField label="url" value={l.url} onChange={(url) => update({ url })} placeholder="https://" />
       <TextField label="glyph" value={l.glyph ?? ''} onChange={(glyph) => update({ glyph: glyph || undefined })} hint='a few characters shown before the link, e.g. "[gh]" or "◆"' />
+      <IconField l={l} update={update} />
     </>
+  );
+}
+
+function IconField({ l, update }: { l: LinkItem; update: Update }) {
+  const [state, setState] = useState<{ busy: boolean; msg?: string }>({ busy: false });
+  const icon = safeIcon(l.icon);
+  const run = async () => {
+    setState({ busy: true });
+    try {
+      update({ icon: await fetchIcon(l.url) });
+      setState({ busy: false });
+    } catch (e) {
+      setState({ busy: false, msg: (e as Error).message });
+    }
+  };
+  return (
+    <div className="field">
+      <span className="field-label dim">icon</span>
+      <div className="icon-row">
+        {icon && <img className="link-icon" src={icon} alt="current icon" width={16} height={16} />}
+        <button type="button" className="btn" disabled={state.busy || !/^https?:\/\//i.test(l.url)} onClick={() => void run()}>
+          {state.busy ? 'fetching…' : icon ? 'refetch icon' : 'fetch icon'}
+        </button>
+        {icon && (
+          <button type="button" className="btn ghost" onClick={() => update({ icon: undefined })}>
+            remove
+          </button>
+        )}
+      </div>
+      <p className="field-hint dim" role="status">
+        {state.msg ? `error: ${state.msg}` : 'saved inside the link, so visitors never contact that site. replaces the glyph.'}
+      </p>
+    </div>
   );
 }
 

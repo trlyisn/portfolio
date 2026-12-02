@@ -11,6 +11,11 @@ export function safeUrl(url: string): string {
   return '#';
 }
 
+/** Only small inline PNGs pass; anything else is dropped. */
+export function safeIcon(icon: string | undefined): string | undefined {
+  return icon && icon.length < 20000 && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(icon) ? icon : undefined;
+}
+
 export function isExternal(url: string): boolean {
   return /^https?:\/\//i.test(url);
 }

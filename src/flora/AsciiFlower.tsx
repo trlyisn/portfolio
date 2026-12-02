@@ -44,7 +44,7 @@ export function AsciiFlower({
   fontSize = 12,
   interactive = true,
   speed = 0.45,
-  tone = 'mono',
+  tone = 'color',
   className,
 }: AsciiFlowerProps) {
   const wrapRef = useRef<HTMLDivElement>(null);

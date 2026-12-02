@@ -50,6 +50,8 @@ export interface LinkItem {
   url: string;
   /** Short text glyph like "[gh]" or "◆". */
   glyph?: string;
+  /** Inline PNG (data: URL) fetched once by the admin, so visitors never hit the other site. Wins over glyph. */
+  icon?: string;
   visibility: Visibility;
 }
 

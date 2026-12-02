@@ -1,4 +1,5 @@
-import { mobileOrder, useContent } from '../content/ContentContext.tsx';
+import { useContent } from '../content/ContentContext.tsx';
+import { mobileOrder } from './nav.ts';
 import { BARE_TILES, TileBody } from '../tiles/registry.tsx';
 import { TileFrame } from './Tile.tsx';
 

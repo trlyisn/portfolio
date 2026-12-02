@@ -55,6 +55,9 @@ export function TileFrame({ tile, order, children, bare = false }: { tile: TileM
           <button type="button" className="btn ghost" onClick={() => openPanel({ kind: 'tile', tileId: tile.id })}>
             ⚙ edit
           </button>
+          <button type="button" className="btn ghost tile-layout" aria-describedby={`tile-${tile.id}-layout-help`} {...drag.keyHandlers}>
+            layout
+          </button>
           <button
             type="button"
             className="btn ghost"
@@ -70,6 +73,16 @@ export function TileFrame({ tile, order, children, bare = false }: { tile: TileM
 
       <div className={bare ? 'tile-body bare' : 'tile-body'}>{children}</div>
 
+      {editing && (
+        <>
+          <span id={`tile-${tile.id}-layout-help`} className="sr-only">
+            arrow keys move, shift and arrow keys resize, enter saves, escape cancels
+          </span>
+          <span className="sr-only" role="status" aria-live="polite">
+            {drag.announce}
+          </span>
+        </>
+      )}
       {editing && <div className="resize-handle" aria-hidden="true" {...drag.resizeHandlers} title="drag to resize" />}
     </section>
   );

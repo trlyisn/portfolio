@@ -47,7 +47,7 @@
    - Site URL: `https://ohnivaliska.lol`
    - Redirect URLs (add both): `http://localhost:5173/**` and `https://ohnivaliska.lol/**`
 
-4. **Sign in once.** Open `http://localhost:5173/#login` and approve on GitHub. Back on the site, a bar shows
+4. **Sign in once.** Open `http://localhost:5173/`, press <kbd>`</kbd> (or click `>_` in the bottom bar), type `sudo login` and approve on GitHub. Back on the site, a bar shows
    **"signed in · not an admin · uid …"**. Copy that uid.
 
 5. **Make yourself admin.** In the **SQL Editor**, run:
@@ -60,3 +60,42 @@
 
 6. **Lock sign-ups (recommended).** Go to **Authentication → Sign In / Providers** and turn off
    **"Allow new users to sign up"**. You can still sign in. Nobody else can even create an account.
+
+## Milestone 6 — Deploy to Cloudflare Pages
+
+1. **Push the repo to GitHub** (public is fine: no secrets are committed; `.env.local` is git-ignored).
+
+2. **Create the Pages project.** In Cloudflare, go to **Workers & Pages → Create → Pages → Connect to Git**,
+   pick the repo, and set:
+   - Framework preset: **None**
+   - Build command: `npm run build`
+   - Build output directory: `dist`
+
+3. **Environment variables** (same page, or later under **Settings → Variables and Secrets**), for both
+   **Production** and **Preview**:
+
+   | name | value |
+   | --- | --- |
+   | `SUPABASE_URL` | same as in `.env.local` |
+   | `SUPABASE_KEY` | same as in `.env.local` (mark it **Encrypt**) |
+   | `NODE_VERSION` | `24` |
+
+   Click **Save and Deploy**. The `functions/` folder is picked up automatically and serves `/api/*`.
+
+4. **Custom domain.** In the Pages project, **Custom domains → Set up a custom domain** → `ohnivaliska.lol`.
+   The DNS is already on Cloudflare, so it adds the record for you. Optionally add `www.ohnivaliska.lol` too.
+
+5. **Turn off anything that injects scripts or tracks visitors.** The site's Content-Security-Policy
+   blocks third-party and inline scripts, so these would either break or leak. For the `ohnivaliska.lol` zone:
+   - **Web Analytics** (and the Pages project's own *Web Analytics* toggle): off
+   - **Scrape Shield → Email Address Obfuscation**: off (it injects a script and would mangle the contact email)
+   - **Speed → Optimization → Rocket Loader**: off
+   - **Security → Bots → JavaScript detections / Bot Fight Mode**: off
+   - **Zaraz**: not enabled
+
+6. **Check it.** Open `https://ohnivaliska.lol`, then DevTools:
+   - **Network**: every request goes to `ohnivaliska.lol`; none to `supabase.co` or anywhere else.
+   - **Console**: no Content-Security-Policy errors.
+   - Press <kbd>`</kbd>, run `sudo login`, and you should come back signed in as `root`.
+
+   The GitHub OAuth app and Supabase redirect URLs from Milestone 4 already cover the live domain.

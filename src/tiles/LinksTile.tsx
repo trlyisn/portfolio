@@ -3,6 +3,7 @@ import { useVisible } from '../content/ContentContext.tsx';
 import { AddItem, ItemShell } from '../admin/ItemShell.tsx';
 import { useEditor } from '../admin/EditorContext.tsx';
 import { ExtLink } from '../ui/ExtLink.tsx';
+import { safeIcon } from '../ui/util.ts';
 
 export function LinksTile({ tile }: { tile: T }) {
   const visible = useVisible();
@@ -16,13 +17,16 @@ export function LinksTile({ tile }: { tile: T }) {
           <div key={g.id} className="link-group">
             <h3 className="dim">~/{g.name}</h3>
             <ul>
-              {links.map((l) => (
-                <ItemShell key={l.id} tile={tile} item={l}>
-                  <ExtLink href={l.url}>
-                    <span className="glyph">{l.glyph ?? '◆'}</span> {l.label}
-                  </ExtLink>
-                </ItemShell>
-              ))}
+              {links.map((l) => {
+                const icon = safeIcon(l.icon);
+                return (
+                  <ItemShell key={l.id} tile={tile} item={l}>
+                    <ExtLink href={l.url}>
+                      <span className="glyph">{icon ? <img className="link-icon" src={icon} alt="" width={16} height={16} /> : (l.glyph ?? '◆')}</span> {l.label}
+                    </ExtLink>
+                  </ItemShell>
+                );
+              })}
             </ul>
             <AddItem tile={tile} groupId={g.id} />
           </div>

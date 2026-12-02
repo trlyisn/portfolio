@@ -31,3 +31,18 @@ export function pxToCells(dxPx: number, dyPx: number, gridWidth: number, rowPx: 
   const colPx = (gridWidth - gapPx * (COLS - 1)) / COLS;
   return { dx: Math.round(dxPx / (colPx + gapPx)), dy: Math.round(dyPx / (rowPx + gapPx)) };
 }
+
+const STEP: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+/** Keyboard layout: arrows move one cell, Shift+arrows resize. Null for keys that aren't arrows. */
+export function nudge(p: GridPos, key: string, resize: boolean): GridPos | null {
+  const d = STEP[key];
+  if (!d) return null;
+  const [dx, dy] = d;
+  // Resizing keeps the top-left corner fixed, so width stops at the right edge.
+  return clampPos(resize ? { ...p, w: Math.min(COLS - p.x, p.w + dx), h: p.h + dy } : { ...p, x: p.x + dx, y: p.y + dy });
+}
+
+export function describePos(p: GridPos): string {
+  return `column ${p.x + 1}, row ${p.y + 1}, ${p.w} wide, ${p.h} tall`;
+}

@@ -1,32 +1,20 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ContentProvider, useContent } from './content/ContentContext.tsx';
 import { EditorProvider, useEditor } from './admin/EditorContext.tsx';
 import { AdminBar } from './admin/AdminBar.tsx';
 import { PanelHost } from './admin/PanelHost.tsx';
-import { cleanAuthParams, signIn, signOut } from './admin/auth.ts';
+import { cleanAuthParams } from './admin/auth.ts';
+import { Terminal, useTerminalHotkey } from './terminal/Terminal.tsx';
 import { Dashboard } from './ui/Dashboard.tsx';
 import { StatusBar } from './ui/StatusBar.tsx';
-
-/** Until the terminal (milestone 5): visit /#login or /#logout. */
-function useHashCommands() {
-  useEffect(() => {
-    const run = () => {
-      const h = location.hash;
-      if (h !== '#login' && h !== '#logout') return;
-      history.replaceState(null, '', location.pathname + location.search);
-      void (h === '#login' ? signIn() : signOut());
-    };
-    run();
-    window.addEventListener('hashchange', run);
-    return () => window.removeEventListener('hashchange', run);
-  }, []);
-}
 
 function Shell() {
   const { content, isAdmin, state, error, session } = useContent();
   const { editing, panel } = useEditor();
   const { crt, theme, siteTitle } = content.settings;
-  useHashCommands();
+  const [termOpen, setTermOpen] = useState(false);
+  const toggleTerm = useCallback(() => setTermOpen((o) => !o), []);
+  useTerminalHotkey(toggleTerm);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -59,7 +47,8 @@ function Shell() {
         {state === 'ready' && <Dashboard />}
       </main>
       <PanelHost />
-      {state === 'ready' && <StatusBar />}
+      {state === 'ready' && <Terminal open={termOpen} onClose={() => setTermOpen(false)} />}
+      {state === 'ready' && <StatusBar terminalOpen={termOpen} onTerminal={toggleTerm} />}
     </div>
   );
 }

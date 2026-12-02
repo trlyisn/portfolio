@@ -1,6 +1,7 @@
 import type { IncomingMessage } from 'node:http';
 import type { Plugin } from 'vite';
-import { proxySupabase, type ProxyEnv } from './supabaseProxy.ts';
+import { handleApi } from './api.ts';
+import type { ProxyEnv } from './supabaseProxy.ts';
 
 function readBody(req: IncomingMessage): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -27,7 +28,7 @@ export function supabaseDevProxy(env: ProxyEnv): Plugin {
           const body = method === 'GET' || method === 'HEAD' ? undefined : new Uint8Array(await readBody(req));
           // connect strips the mount path from req.url
           const request = new Request(`http://localhost/api${req.url ?? ''}`, { method, headers, body });
-          const r = await proxySupabase(request, env);
+          const r = await handleApi(request, env);
           res.statusCode = r.status;
           r.headers.forEach((v, k) => res.setHeader(k, v));
           res.end(Buffer.from(await r.arrayBuffer()));

@@ -74,3 +74,14 @@ test('grid: clamping and pixel snapping', () => {
   assert.deepEqual(pxToCells(150, -50, 1200, 30, 12), { dx: 1, dy: -1 });
   assert.deepEqual(pxToCells(40, 20, 1200, 30, 12), { dx: 0, dy: 0 });
 });
+
+test('keyboard nudge: arrows move, shift resizes, edges hold', async () => {
+  const { nudge } = await import('./grid.ts');
+  const p = { x: 0, y: 0, w: 4, h: 6 };
+  assert.deepEqual(nudge(p, 'ArrowRight', false), { x: 1, y: 0, w: 4, h: 6 });
+  assert.deepEqual(nudge(p, 'ArrowLeft', false), p);
+  assert.deepEqual(nudge(p, 'ArrowDown', true), { x: 0, y: 0, w: 4, h: 7 });
+  assert.deepEqual(nudge({ x: 8, y: 2, w: 4, h: 6 }, 'ArrowRight', true), { x: 8, y: 2, w: 4, h: 6 });
+  assert.deepEqual(nudge({ x: 0, y: 0, w: 2, h: 3 }, 'ArrowLeft', true), { x: 0, y: 0, w: 2, h: 3 });
+  assert.equal(nudge(p, 'Enter', false), null);
+});
