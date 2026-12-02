@@ -6,7 +6,7 @@
  *   geo headers) are stripped, so Supabase only sees the proxy.
  * - The project API key is injected here and never shipped in the JS bundle.
  *
- * Runs unchanged in Cloudflare Pages Functions and in the Vite dev server.
+ * Runs unchanged in the Cloudflare Worker and in the Vite dev server.
  */
 
 export interface ProxyEnv {

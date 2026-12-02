@@ -61,33 +61,43 @@
 6. **Lock sign-ups (recommended).** Go to **Authentication → Sign In / Providers** and turn off
    **"Allow new users to sign up"**. You can still sign in. Nobody else can even create an account.
 
-## Milestone 6 — Deploy to Cloudflare Pages
+## Milestone 6 — Deploy to Cloudflare Workers
+
+The site runs as one Cloudflare Worker: static files from `dist/` plus the `/api` proxy
+(`server/worker.ts`). All settings are in `wrangler.jsonc`.
 
 1. **Push the repo to GitHub** (public is fine: no secrets are committed; `.env.local` is git-ignored).
 
-2. **Create the Pages project.** In Cloudflare, go to **Workers & Pages → Create → Pages → Connect to Git**,
+2. **Create the Worker from Git.** In Cloudflare, go to **Workers & Pages → Create → Import a repository**,
    pick the repo, and set:
-   - Framework preset: **None**
+   - Project name: `portfolio` (must match `"name"` in `wrangler.jsonc`; change one or the other)
    - Build command: `npm run build`
-   - Build output directory: `dist`
+   - Deploy command: `npx wrangler deploy`
 
-3. **Environment variables** (same page, or later under **Settings → Variables and Secrets**), for both
-   **Production** and **Preview**:
+   Every push to `main` now builds and deploys.
 
-   | name | value |
-   | --- | --- |
-   | `SUPABASE_URL` | same as in `.env.local` |
-   | `SUPABASE_KEY` | same as in `.env.local` (mark it **Encrypt**) |
-   | `NODE_VERSION` | `24` |
+   *Already have a Worker?* Open it → **Settings → Build** and set the same two commands
+   (connect the repo there if it isn't).
 
-   Click **Save and Deploy**. The `functions/` folder is picked up automatically and serves `/api/*`.
+3. **Add the variables.** Worker → **Settings → Variables and Secrets** → **Add**:
 
-4. **Custom domain.** In the Pages project, **Custom domains → Set up a custom domain** → `ohnivaliska.lol`.
-   The DNS is already on Cloudflare, so it adds the record for you. Optionally add `www.ohnivaliska.lol` too.
+   | type | name | value |
+   | --- | --- | --- |
+   | Text | `SUPABASE_URL` | same as in `.env.local` |
+   | Secret | `SUPABASE_KEY` | same as in `.env.local` |
+
+   Then trigger a deploy again (**Deployments**, or push any commit). Without these, `/api` answers
+   "backend not configured".
+
+4. **Custom domain.** Worker → **Settings → Domains & Routes → Add → Custom domain** → `ohnivaliska.lol`.
+   The DNS is already on Cloudflare, so it adds the record for you. If the domain is still attached to an
+   older Worker or Pages project, remove it there first.
+
+   *Deploying from your own machine instead:* `npx wrangler login` once, then `npm run deploy`.
 
 5. **Turn off anything that injects scripts or tracks visitors.** The site's Content-Security-Policy
    blocks third-party and inline scripts, so these would either break or leak. For the `ohnivaliska.lol` zone:
-   - **Web Analytics** (and the Pages project's own *Web Analytics* toggle): off
+   - **Web Analytics**: off
    - **Scrape Shield → Email Address Obfuscation**: off (it injects a script and would mangle the contact email)
    - **Speed → Optimization → Rocket Loader**: off
    - **Security → Bots → JavaScript detections / Bot Fight Mode**: off
